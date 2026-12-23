@@ -505,6 +505,7 @@ below reintroduces the corresponding defect in every consumer, silently.
 | 2026-10 | [#5313](https://github.com/pjsip/pjproject/pull/5313) `70ee4eb2a` | **A configured `+sip.instance` is sent without SIP outbound too.** Before it, an application's instance ID went out only with `reg-id` on TCP/TLS, and a registrar that did not confirm outbound saw it disappear after the first REGISTER, so a phone could not keep one Contact from the first REGISTER to the un-REGISTER. swift-pjsua's account-level instance ID depends on it |
 | 2026-10 | [#5281](https://github.com/pjsip/pjproject/pull/5281) `87d1f8a74` | The registration Contact is updated when the registrar does not confirm outbound. Without it the registration session kept sending the first REGISTER's outbound Contact although pjsua's own state said outbound was not in use |
 | 2026-11 | [#5377](https://github.com/pjsip/pjproject/pull/5377) `ddf55c302` | **The parallel conference bridge's timestamp-restart assert is fixed.** `0.7.0` pinned `PJMEDIA_CONF_BACKEND` to the serial bridge to dodge it; `0.8.0` dropped the pin, so a release cut from a tree older than this reintroduces the `mix_and_transmit()` assert that aborted a consumer seconds into a call — unless the serial pin is deliberately re-added |
+| 2026-12 | [#5490](https://github.com/pjsip/pjproject/pull/5490) `f516a7efd` | **Terminated-transaction use-after-free on the send path.** A transaction terminated while its request waits for DNS was destroyed with its dialog; when the lookup completed, the request was printed and sent from freed memory (field crash in `pjsip_routing_hdr_print()`), and an INVITE could still go out after its call was hung up. The fix keeps the pending send reference until the send ends and makes the stateless send refuse the request. The window is the hangup/registration churn a mobile client sees on network changes — a release cut from an older tree reintroduces a UAF |
 
 Record the source commit in `RELEASE-NOTES.md` at build time; a tag alone does not say which
 pjproject tree produced it. The running scan of what has changed upstream since the shipped binary,
@@ -521,7 +522,7 @@ Rebuild and re-release from source when you want the artifact to decide *differe
 your own codec set (a licensed IPP G.729, Opus with custom
 `PJMEDIA_CODEC_OPUS_DEFAULT_*` — [Codec-Coverage.md](./Codec-Coverage.md)),
 your own patches on top of pjproject (`scripts/patches/` applies them), OpenSSL instead of the
-Darwin TLS backend, platforms or slices this one does not ship, other `config_site`
+Apple TLS backend, platforms or slices this one does not ship, other `config_site`
 capacities — anything in [Build-Time-Feature-Gates.md](./Build-Time-Feature-Gates.md),
 since those are compiled in and no consumer can change them afterwards. Or simply because
 you would rather not ship a binary you did not build yourself.

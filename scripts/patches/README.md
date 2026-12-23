@@ -15,14 +15,15 @@ mode this directory exists to prevent is a rebuild silently dropping a fix upstr
 - `historical/` is **not** applied. It holds patches kept for provenance only.
 
 No patches are applied today. The VPX packet-loss recovery and the VP8
-N-bit fix ([pjproject#5419](https://github.com/pjsip/pjproject/pull/5419),
-still open upstream) ship **in the pinned source itself**: `0.9.0` builds
-`laconicman/pjproject@e675aef5e` — upstream master `48290cd9b` plus the PR
-head — fetched via `PJSIP_GH_REPO=laconicman/pjproject` +
-`--pjsip-source commit=…`, so the tree arrives already fixed and the patch
-step is a no-op. Once #5419 merges upstream, the pin returns to
-`pjsip/pjproject` master and this directory stays empty; the reverse
-dry-run would make stale patch files harmless anyway.
+N-bit fix that `0.9.0` vendored via the `laconicman/pjproject` fork
+(upstream master `48290cd9b` plus the
+[pjproject#5419](https://github.com/pjsip/pjproject/pull/5419) head) have
+since merged upstream — #5419 as `b7925473d`, its follow-up
+[pjproject#5428](https://github.com/pjsip/pjproject/pull/5428) as
+`cbc30768e` — so `0.10.0` builds pure `pjsip/pjproject` master
+(`cd9ddf455`) and the fork interlude is over. `PJSIP_GH_REPO` stays
+env-overridable for future divergences; this directory stays empty, and
+the reverse dry-run would make stale patch files harmless anyway.
 
 ## Retired: `iphone17-darwin-dev-stride.patch`
 

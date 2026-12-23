@@ -17,8 +17,8 @@
  * here for a year silently breaking every authenticated call over UDP.
  * A comment that names the tradeoff would have caught it.
  *
- * Line references are pjproject @ e675aef5e (laconicman/pjproject —
- * upstream master 48290cd9b plus pjsip/pjproject#5419; 2026-11-20). Each one
+ * Line references are pjproject @ cd9ddf455 (pjsip/pjproject upstream
+ * master; 2026-12-23). Each one
  * carries the `token` that must sit at that line; scripts/check-cites.sh
  * verifies them against the tree build.sh is about to compile, so the line
  * above is checked on every download rather than claimed by the last edit.
@@ -56,15 +56,15 @@
  * clear that bar, and both say so where they are set.
  * ------------------------------------------------------------------------- */
 
-/* Accounts: whatever upstream defaults to — 8 as of 2.17/master,
- * pjsua-lib/pjsua.h:4132 `define PJSUA_MAX_ACC`; the preset cuts it to 4.
+/* Accounts: whatever upstream defaults to — 8 as of 2.18-dev,
+ * pjsua-lib/pjsua.h:4156 `define PJSUA_MAX_ACC`; the preset cuts it to 4.
  *
  * WHY: 4 is the whole account table, so the live SIP test suite could not add
  * a second provider pair without retiring an existing one. Upstream's own
  * default is already enough — the preset is the only thing in the way.
  *
  * COST: pjsua_var.acc[] is a FIXED array inside the pjsua_data singleton
- * (pjsua_internal.h:682 `acc[PJSUA_MAX_ACC]`) and init_data() walks all of
+ * (pjsua_internal.h:718 `acc[PJSUA_MAX_ACC]`) and init_data() walks all of
  * it at startup, so four extra pjsua_acc entries are paid unconditionally,
  * even with one account configured. Measured against this build:
  * sizeof(pjsua_acc) = 7168 B, so +4 accounts = +28 KB, and sizeof(pjsua_data)
@@ -73,7 +73,7 @@
 #undef  PJSUA_MAX_ACC
 
 /* 8 simultaneous calls (the preset AND upstream both say 4 —
- * pjsua-lib/pjsua.h:6154 `define PJSUA_MAX_CALLS` — so this is a departure
+ * pjsua-lib/pjsua.h:6187 `define PJSUA_MAX_CALLS` — so this is a departure
  * from upstream, not a restoration, and the only literal in this section).
  *
  * WHY: 4 is genuinely insufficient, which is what earns the override — the
@@ -84,7 +84,7 @@
  *
  * COST: unlike PJSUA_MAX_ACC this is only a ceiling — pjsua_var.calls is
  * pool-allocated at pjsua_init() to ua_cfg.max_calls
- * (pjsua_call.c:264-266 `sizeof(pjsua_call) *`), which pjsua_config_default()
+ * (pjsua_call.c:414-416 `sizeof(pjsua_call) *`), which pjsua_config_default()
  * sets to this macro (pjsua_core.c:115 `cfg->max_calls = PJSUA_MAX_CALLS`).
  * Measured sizeof(pjsua_call) = 22328 B, so leaving the default costs
  * +87 KB. An app that wants the old footprint can lower max_calls at runtime;
@@ -93,8 +93,8 @@
 #undef  PJSUA_MAX_CALLS
 #define PJSUA_MAX_CALLS 8
 
-/* Conference slots: whatever upstream defaults to — 254 as of 2.17/master,
- * pjsua-lib/pjsua.h:8379 `define PJSUA_MAX_CONF_PORTS`.
+/* Conference slots: whatever upstream defaults to — 254 as of 2.18-dev,
+ * pjsua-lib/pjsua.h:8442 `define PJSUA_MAX_CONF_PORTS`.
  *
  * WHY: this — not PJSUA_MAX_CALLS — is the real ceiling on a locally mixed
  * conference. The preset replaces it with (PJSUA_MAX_CALLS + 2*PJSUA_MAX_PLAYERS),
@@ -111,11 +111,11 @@
  * bridge is larger than the compile-time value.
  *
  * COST: 8 bytes per unused slot in conf->ports
- * (conference.c:848-850 `conf->ports =`), plus max_ports*8 bytes per LIVE
+ * (conference.c:866-868 `conf->ports =`), plus max_ports*8 bytes per LIVE
  * port for its listener_slots/listener_adj_level arrays
- * (conference.c:501-509 `conf_port->listener_adj_level =`) — ~2 KB per live
+ * (conference.c:519-528 `conf_port->listener_adj_level =`) — ~2 KB per live
  * port at 254. The mixing loop walks the port array but exits once every
- * live port has been seen (conference.c:3312 `ci < conf->port_cnt`), so an
+ * live port has been seen (conference.c:3343 `ci < conf->port_cnt`), so an
  * idle slot costs a NULL check per tick, not a mix. (conference.c, not
  * conf_thread.c: see the PJMEDIA_CONF_BACKEND note below.)
  */
@@ -124,7 +124,7 @@
 /* PJSIP_MAX_TSX_COUNT / PJSIP_MAX_DIALOG_COUNT stay at the preset's 31.
  * They look like caps but are pj_hash_create() bucket counts
  * (hash.c:254-282 `pj_hash_create`,
- * sip_transaction.c:534 `pjsip_cfg()->tsx.max_count`): entries chain,
+ * sip_transaction.c:561-562 `pjsip_cfg()->tsx.max_count`): entries chain,
  * nothing is ever rejected, and the
  * only consequence at 8 calls + 8 registering accounts is slightly longer
  * collision chains. PJSIP_MAX_TIMER_COUNT derives from them for its INITIAL
@@ -188,8 +188,8 @@
  *
  * Registration is automatic once the macro is on:
  * pjsua_vid.c:117-118 `pjmedia_codec_vpx_vid_init`. VP8 defaults on upstream
- * (pjmedia-codec/config.h:716-717 `PJMEDIA_HAS_VPX_CODEC_VP8`), VP9 defaults
- * OFF (pjmedia-codec/config.h:725-726 `PJMEDIA_HAS_VPX_CODEC_VP9`) — set to 1
+ * (pjmedia-codec/config.h:752-753 `PJMEDIA_HAS_VPX_CODEC_VP8`), VP9 defaults
+ * OFF (pjmedia-codec/config.h:761-762 `PJMEDIA_HAS_VPX_CODEC_VP9`) — set to 1
  * here so the SDP set covers the whole royalty-free pair a WebRTC peer is
  * likely to offer. pjsua_vid_enum_codecs() ids them as encoding_name/PT
  * (VP8/102, VP9/105 measured); the SDP form is VP8/90000, VP9/90000.
@@ -249,7 +249,7 @@
  * It bounds received messages too: rdata's packet buffer is
  * char[PJSIP_MAX_PKT_LEN] (sip_transport.h:360 `packet[PJSIP_MAX_PKT_LEN]`),
  * and a TCP message that fills it is dropped, the rest of the stream with it
- * (sip_transport.c:2293-2301 `dd_status = PJSIP_ERXOVERFLOW`). A REGISTER 200
+ * (sip_transport.c:2400-2418 `dd_status = PJSIP_ERXOVERFLOW`). A REGISTER 200
  * lists every binding of the AOR,
  * and with long +sip.instance values that grows fast: in a lab run, a 200
  * that still listed the bindings of a length test (instance values of up to
@@ -265,7 +265,7 @@
  *
  * It used to be 1 here, commented only "Disable switching to TCP".
  * That single line disabled RFC 3261 §18.1.1 outright: the guard at
- * sip_util.c:1430 `disable_tcp_switch==0` covers the ENTIRE block — size
+ * sip_util.c:1474 `disable_tcp_switch==0` covers the ENTIRE block — size
  * check and TCP-transport lookup alike. The consequence was that no
  * authenticated call
  * could be placed over a UDP transport at all: adding the digest pushes the
@@ -294,7 +294,7 @@
  * return to the parallel semantics the artifact ran 0.3.0–0.6.0. */
 
 /* Assert policy moved from abort() to the log. Upstream defaults PJ_DEBUG to
- * !NDEBUG (pj/config.h:379-385 `ifndef PJ_DEBUG`) and this build defines no
+ * !NDEBUG (pj/config.h:408-414 `ifndef PJ_DEBUG`) and this build defines no
  * NDEBUG, so pj_assert has been assert() — abort() — in every artifact
  * shipped through 0.6.0. With PJ_DEBUG 0, pj_assert(expr) instead emits a
  * level-1 PJ_LOG(1, (__FILE__, "Assert failed: %s", #expr)) synchronously

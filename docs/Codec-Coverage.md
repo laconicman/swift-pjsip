@@ -7,7 +7,7 @@ repository — see ARCHITECTURE.md *Distribution*.)
 ## From the build parameters (the release notes for the pinned version)
 
 configure flags:
-`--disable-gsm-codec --disable-speex-codec --disable-speex-aec --enable-darwin-ssl
+`--disable-gsm-codec --disable-speex-codec --disable-speex-aec --enable-apple-ssl
 --enable-video --with-bcg729 --with-opus --with-vpx`, and `config_site.h` sets
 `PJMEDIA_HAS_BCG729 1`, `PJMEDIA_HAS_OPUS_CODEC 1`, `PJMEDIA_HAS_INTEL_IPP_CODEC_G729 0`,
 `PJMEDIA_HAS_VPX_CODEC 1`, `PJMEDIA_HAS_VPX_CODEC_VP8 1`, `PJMEDIA_HAS_VPX_CODEC_VP9 1`.
