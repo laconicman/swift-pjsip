@@ -152,7 +152,7 @@ Everything below is **not** set, and inherits an upstream default of `0`.
 - **Costs: OpenSSL, unavoidably.** `pjmedia/src/pjmedia/transport_srtp_dtls.c` includes
   `openssl/bn.h`, `ec.h`, `rsa.h`, `ssl.h` unconditionally at the top, so turning this gate on
   without linking OpenSSL does not compile. This is independent of `PJ_SSL_SOCK_IMP`: our SIP-TLS
-  going through Apple's Network framework does not help here, and `aconfigure.ac:2191` says as much
+  going through Apple's Network framework does not help here, and `aconfigure.ac:2300` says as much
   ("DTLS requires OpenSSL").
 - The real cost is not the build. It is inheriting OpenSSL's CVE cadence into a binary we ship, plus
   the size, in exchange for one keying method.

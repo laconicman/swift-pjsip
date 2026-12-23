@@ -21,7 +21,8 @@ neither is a rename of the other.
 | added | pjproject #2185 | pjproject #2482 |
 | socket layer | `pj_activesock` + ioqueue | its own (`SSL_SOCK_IMP_USE_OWN_NETWORK`) |
 
-**We ship `PJ_SSL_SOCK_IMP_APPLE`**, set in `scripts/config_site-ios.h`. That is the
+**We ship `PJ_SSL_SOCK_IMP_APPLE`**, set in `scripts/config_site-ios.h` and selected at
+configure time by `--enable-apple-ssl`. That is the
 right choice and should not be changed casually: the Darwin/Secure Transport backend sits
 on an API Apple deprecated in 2019, and it carries live defects (below).
 
@@ -54,31 +55,37 @@ working as an alias, rename the file, and drop the alias a release later.
 
 ## Selecting a backend
 
-`./configure` **cannot select either backend** on a current SDK. This is worth knowing
-because it makes the build look like it succeeded while quietly producing no TLS at all.
+pjproject#5476 made the configure flags real selectors — and gave the old
+no-op flag a meaning that is a trap for us:
 
-- `--enable-darwin-ssl` is a no-op. `aconfigure.ac`'s `AC_ARG_ENABLE(darwin-ssl, …)` puts
-  its probe in the *action-if-not-given* arm, so passing the flag skips the probe, and the
-  action-if-given arm only handles `no`. No probe, no define, no output. Only
-  `--disable-darwin-ssl` is documented, and only that spelling does anything.
-- Without the flag, the probe runs and fails: it compiles with `-Werror` and calls
-  `SSLReHandshake`, deprecated since macOS 10.15. You get
-  `Checking if Darwin SSL is available... no`.
-- `PJ_SSL_SOCK_IMP_APPLE` appears nowhere in `aconfigure.ac`. It has no flag at all.
+- `--enable-apple-ssl` → `PJ_SSL_SOCK_IMP_APPLE` (Network.framework) — **what
+  `build.sh` passes**
+- `--enable-darwin-ssl` → `PJ_SSL_SOCK_IMP_DARWIN` (Secure Transport,
+  deprecated). Before #5476 the flag was a documented no-op; carried over
+  unchanged it now *actively selects the legacy backend* — `aconfigure.ac`
+  writes `PJ_SSL_SOCK_IMP_DARWIN` into the generated `os_auto.h`.
+- the two cannot be combined (`aconfigure.ac` errors out), and `apple`
+  requires the select ioqueue
 
-So TLS is selected **only** by `config_site.h`, which is what our `build.sh` does. The
-cascade when it is not set is silent: `PJ_HAS_SSL_SOCK` undefined →
-`PJSIP_HAS_TLS_TRANSPORT` (which defaults to `PJ_HAS_SSL_SOCK`) undefined →
-`sip_transport_tls.c` compiles to nothing → the TLS transport simply does not exist, and
-you find out at runtime when `pjsua_transport_create(PJSIP_TRANSPORT_TLS, …)` fails.
+The flag's output is not redundant with `config_site.h`, because the two land
+in different header classes: `os_auto.h` is a **module header** while
+`config_site.h` is **textual**, and a textual header cannot override a macro a
+module header already defined — the clang module keeps the module header's
+value. With `--enable-darwin-ssl` the module reported `PJ_SSL_SOCK_IMP_DARWIN`
+while every object file ran APPLE (caught by `verify-xcframework.sh`'s
+module-ABI check on the 0.10.0 build). Passing `--enable-apple-ssl` makes
+configure's record agree with `config_site.h`, so both paths see the same
+value.
 
-`-framework Security` is only added inside the probe's success branch, and
-`-framework Network` is never added by the build system at all — so a `config_site.h`
-build needs those linker flags supplied by hand. Ours are.
+With neither the flag nor `config_site.h`, the cascade is still silent:
+`PJ_HAS_SSL_SOCK` undefined → `PJSIP_HAS_TLS_TRANSPORT` (which defaults to
+`PJ_HAS_SSL_SOCK`) undefined → `sip_transport_tls.c` compiles to nothing → the
+TLS transport simply does not exist, and you find out at runtime when
+`pjsua_transport_create(PJSIP_TRANSPORT_TLS, …)` fails.
 
-> The `--enable-darwin-ssl` in `Codec-Coverage.md`'s recorded configure flags is therefore
-> decorative; it is not what selects our TLS. `build.sh` already carries a comment saying
-> so.
+The `--enable-apple-ssl` probe adds `-framework Network -framework Security
+-framework Foundation` to `LIBS`; our `BASE_LDFLAGS` carries Network and
+Security regardless.
 
 ### This is now a build check, not just this paragraph
 

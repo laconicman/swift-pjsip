@@ -32,7 +32,7 @@ BCG729_SOURCE_FLAG=""
 OPUS_SOURCE_FLAG=""
 VPX_SOURCE_FLAG=""
 
-# The configure flags that define this distribution: native Darwin SSL (TLS
+# The configure flags that define this distribution: native Apple SSL (TLS
 # via Security/Network frameworks, no OpenSSL), video, G.729 via bcg729, Opus
 # via libopus, VP8/VP9 via libvpx (--with-* live on the configure line, not
 # here), and no
@@ -42,7 +42,7 @@ CONFIGURE_FLAGS=(
     --disable-gsm-codec
     --disable-speex-codec
     --disable-speex-aec
-    --enable-darwin-ssl
+    --enable-apple-ssl
     --enable-video
 )
 BASE_LDFLAGS="-framework Network -framework Security -framework MetalKit"
@@ -526,13 +526,17 @@ build_pjsip() {
         fi
 
         # NOT checked here: TLS. "Checking if SSL support is disabled... yes" in
-        # the log refers to OpenSSL and is EXPECTED — we ship none. Nor does
-        # --enable-darwin-ssl prove anything: AC_ARG_ENABLE(darwin-ssl) acts only
-        # on the "no" case, so passing it SKIPS the autodetect and leaves
-        # PJ_HAS_SSL_SOCK / PJ_SSL_SOCK_IMP undefined in os_auto.h. What actually
-        # selects Apple TLS is config_site's PJ_SSL_SOCK_IMP_APPLE, since every
-        # ssl_sock_*.{c,m} self-gates on that macro. The honest gate is therefore
-        # the symbol check on the built binary in verify-xcframework.sh.
+        # the log refers to OpenSSL and is EXPECTED — we ship none.
+        # --enable-apple-ssl IS a real selector since pjproject#5476: it writes
+        # PJ_SSL_SOCK_IMP=PJ_SSL_SOCK_IMP_APPLE into os_auto.h, agreeing with
+        # config_site's own define. That agreement is load-bearing, not cosmetic:
+        # os_auto.h is a module header while config_site.h is textual, and a
+        # textual header cannot override a macro a module header already defined
+        # — the clang module would keep reporting the SecureTransport backend
+        # (PJ_SSL_SOCK_IMP_DARWIN) that --enable-darwin-ssl selects. Every
+        # ssl_sock_*.{c,m} still self-gates on PJ_SSL_SOCK_IMP, and the honest
+        # gate remains the symbol check on the built binary in
+        # verify-xcframework.sh.
 
         log_info "Building PJSIP (this may take a while)..."
         if ! { make dep && make clean && make; }; then

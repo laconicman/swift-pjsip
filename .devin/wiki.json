@@ -61,7 +61,7 @@
     },
     {
       "title": "TLS on Apple Platforms",
-      "purpose": "Document what docs/Apple-TLS-Backends.md establishes: the two Apple TLS backends PJSIP can use, what each does with certificates, how they differ from each other and from OpenSSL, and what that means for anyone wiring up TLS or certificate pinning on top of this artifact — which is built with --enable-darwin-ssl against the Security and Network frameworks and contains no OpenSSL at all.",
+      "purpose": "Document what docs/Apple-TLS-Backends.md establishes: the two Apple TLS backends PJSIP can use, what each does with certificates, how they differ from each other and from OpenSSL, and what that means for anyone wiring up TLS or certificate pinning on top of this artifact — which is built with --enable-apple-ssl against the Security and Network frameworks and contains no OpenSSL at all.",
       "parent": null
     },
     {

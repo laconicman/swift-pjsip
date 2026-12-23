@@ -34,8 +34,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "PJSIP",
-            url: "https://github.com/laconicman/swift-pjsip/releases/download/0.9.0/PJSIP.xcframework-2.17.0-e675aef5e.zip",
-            checksum: "13bc710e293084620a12f0685702aa922e48949fadd1185f8bcf2cac42fc2d9d"
+            url: "https://github.com/laconicman/swift-pjsip/releases/download/0.10.0/PJSIP.xcframework-2.18.0-cd9ddf455.zip",
+            checksum: "bcb91adde53896259949530b3ed27a5f877c4986c582f66f8564386bad41800d"
         )
     ]
 )

@@ -53,7 +53,7 @@ Swift package. Modules instead of a bridging header. One artifact instead of twe
 - **Slices:** `ios-arm64` (device) and `ios-arm64-simulator`.
 - **A unified `Headers/` tree** with a single `module.modulemap` exposing two modules.
 - **Capabilities baked in:** video (iOS camera backend + VideoToolbox hardware codec
-  + VP8/VP9 via libvpx), TLS via native Darwin SSL (Security/Network frameworks —
+  + VP8/VP9 via libvpx), TLS via native Apple SSL (Security/Network frameworks —
   no OpenSSL), Opus (libopus), G.729 (bcg729),
   SRTP, UDP/TCP/TLS transports. GSM and Speex are compiled out.
 - **the release notes on each [GitHub Release](https://github.com/laconicman/swift-pjsip/releases)** documenting what the
@@ -128,7 +128,7 @@ binary target cannot carry `linkerSettings`, so the package can't force-link the
   (`CoreMedia` supplies the `CMSampleBuffer` / `CMBlockBuffer` / `CMTime` types the iOS
   video capture and `VideoToolbox` codec paths use)
 - `MetalKit` — video rendering
-- `Network`, `Security` — transport and Darwin SSL (this build uses `--enable-darwin-ssl`)
+- `Network`, `Security` — transport and Apple SSL (this build uses `--enable-apple-ssl`)
 - `Foundation`
 - **C++ standard library (`libc++`)** — required by PJSUA2 (built with `gnu++14` / `libc++`)
 
